@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@layer base {
+  .prose-sm {
+    @apply text-sm leading-relaxed;
+  }
+  .prose-sm p {
+    @apply mb-4 last:mb-0;
+  }
+  .prose-sm h1, .prose-sm h2, .prose-sm h3 {
+    @apply font-bold mt-6 mb-2 first:mt-0;
+  }
+  .prose-sm h1 { @apply text-xl; }
+  .prose-sm h2 { @apply text-lg; }
+  .prose-sm h3 { @apply text-base; }
+  .prose-sm ul, .prose-sm ol {
+    @apply pl-6 mb-4;
+  }
+  .prose-sm ul { @apply list-disc; }
+  .prose-sm ol { @apply list-decimal; }
+  .prose-sm li { @apply mb-1; }
+  .prose-sm code {
+    @apply bg-zinc-800 px-1.5 py-0.5 rounded text-xs font-mono;
+  }
+  .prose-sm pre {
+    @apply bg-zinc-900 p-4 rounded-xl my-4 overflow-x-auto border border-zinc-800;
+  }
+  .prose-sm pre code {
+    @apply bg-transparent p-0;
+  }
+  .prose-sm blockquote {
+    @apply border-l-4 border-zinc-700 pl-4 italic text-zinc-400 my-4;
+  }
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}

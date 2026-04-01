@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A container for related chats.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the project." },
+        "userId": { "type": "string", "description": "The ID of the user who owns the project." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the project was created." }
+      },
+      "required": ["name", "userId", "createdAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A conversation between a user and the AI.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the chat session." },
+        "userId": { "type": "string", "description": "The ID of the user who owns the chat." },
+        "projectId": { "type": "string", "description": "The ID of the project this chat belongs to (optional)." },
+        "lastMessage": { "type": "string", "description": "The last message sent in this chat." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the chat was last updated." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the chat was created." }
+      },
+      "required": ["title", "userId", "updatedAt", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single message in a chat.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string", "description": "The ID of the chat this message belongs to." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "The role of the sender." },
+        "content": { "type": "string", "description": "The text content of the message." },
+        "type": { "type": "string", "enum": ["text", "image", "chart"], "description": "The type of content." },
+        "imageUrl": { "type": "string", "description": "URL of the generated image if type is image." },
+        "chartData": { "type": "object", "description": "Chart configuration if type is chart." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the message was sent." }
+      },
+      "required": ["chatId", "role", "content", "createdAt"]
+    },
+    "Source": {
+      "title": "Source",
+      "description": "A context source for a project.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the source." },
+        "type": { "type": "string", "enum": ["file", "url", "slack", "github", "drive", "link"], "description": "The type of source." },
+        "projectId": { "type": "string", "description": "The ID of the project this source belongs to." },
+        "userId": { "type": "string", "description": "The ID of the user who owns the source." },
+        "url": { "type": "string", "description": "The URL of the source (if applicable)." },
+        "content": { "type": "string", "description": "The extracted text content of the source." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the source was added." }
+      },
+      "required": ["name", "type", "projectId", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "User projects."
+    },
+    "/projects/{projectId}/sources/{sourceId}": {
+      "schema": "Source",
+      "description": "Context sources for a project."
+    },
+    "/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "User chat sessions."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages within a chat session."
+    }
+  }
+}

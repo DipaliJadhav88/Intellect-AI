@@ -1,0 +1,5 @@
+{
+  "name": "Intellect AI",
+  "description": "A powerful AI workspace with project organization, chat history, image generation, and voice support.",
+  "requestFramePermissions": ["microphone"]
+}

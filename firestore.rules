@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: projects
+    // Fields:
+    //   - name: string (required, 1-100 chars)
+    //   - userId: string (required, matches auth.uid)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: projects/{projectId}/sources
+    // Fields:
+    //   - name: string (required)
+    //   - type: string (required, enum)
+    //   - url: string (optional)
+    //   - content: string (optional)
+    //   - projectId: string (required)
+    //   - userId: string (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: chats
+    // Fields:
+    //   - title: string (required, 1-200 chars)
+    //   - userId: string (required, matches auth.uid)
+    //   - projectId: string (optional)
+    //   - lastMessage: string (optional)
+    //   - updatedAt: timestamp (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: chats/{chatId}/messages
+    // Fields:
+    //   - chatId: string (required)
+    //   - role: string (required, 'user' or 'model')
+    //   - content: string (required)
+    //   - type: string (optional, 'text', 'image', or 'chart')
+    //   - imageUrl: string (optional)
+    //   - chartData: map (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['name', 'userId', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['title', 'userId', 'updatedAt', 'createdAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['chatId', 'role', 'content', 'createdAt']) &&
+             data.chatId is string &&
+             data.role in ['user', 'model'] &&
+             data.content is string &&
+             (!('type' in data) || data.type in ['text', 'image', 'chart']) &&
+             (!('imageUrl' in data) || data.imageUrl is string) &&
+             (!('chartData' in data) || data.chartData is map);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && isDocOwner();
+      allow create: if isAuthenticated() && isValidProject(request.resource.data);
+      allow update: if isAuthenticated() && isDocOwner() && isValidProject(request.resource.data);
+      allow delete: if isAuthenticated() && isDocOwner();
+
+      match /sources/{sourceId} {
+        function isValidSource(data) {
+          return data.keys().hasAll(['name', 'type', 'projectId', 'userId', 'createdAt']) &&
+                 data.name is string && data.name.size() > 0 &&
+                 data.type in ['file', 'url', 'slack', 'github', 'drive', 'link'] &&
+                 data.projectId == projectId &&
+                 data.userId == request.auth.uid &&
+                 (!('url' in data) || data.url == null || data.url is string) &&
+                 (!('content' in data) || data.content == null || data.content is string);
+        }
+
+        allow read: if isAuthenticated() && isDocOwner();
+        allow create: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/projects/$(projectId)).data.userId && isValidSource(request.resource.data);
+        allow update: if isAuthenticated() && isDocOwner() && isValidSource(request.resource.data);
+        allow delete: if isAuthenticated() && isDocOwner();
+      }
+    }
+
+    match /chats/{chatId} {
+      allow read: if isAuthenticated() && isDocOwner();
+      allow create: if isAuthenticated() && isValidChat(request.resource.data);
+      allow update: if isAuthenticated() && isDocOwner() && isValidChat(request.resource.data);
+      allow delete: if isAuthenticated() && isDocOwner();
+
+      match /messages/{messageId} {
+        // We check the parent chat document for ownership
+        function isChatOwner() {
+          return isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/chats/$(chatId)).data.userId;
+        }
+
+        allow read: if isAuthenticated() && isChatOwner();
+        allow create: if isAuthenticated() && isChatOwner() && isValidMessage(request.resource.data);
+        allow update: if isAuthenticated() && isChatOwner() && isValidMessage(request.resource.data);
+        allow delete: if isAuthenticated() && isChatOwner();
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
